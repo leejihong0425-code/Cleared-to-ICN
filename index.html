@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleared to ICN - 탑승 전 남은 시간에 맞는 면세구역 시설 찾기</title>
+<meta name="description" content="인천공항 제2여객터미널 면세구역에서 남은 시간 안에 다녀올 수 있는 식당·카페·휴식 공간을 탑승구 기준으로 찾아 줍니다.">
+<style>
+  :root{
+    --navy:#0f2a4a; --navy2:#1c4170; --amber:#ffb400; --bg:#eef1f5; --card:#fff; --ink:#14233a; --mute:#566579; --line:#dbe2ea;
+    --ok:#0f6b3d; --ok-bg:#e1f3e9; --tight:#7a4f00; --tight-bg:#fff0c4; --no:#9b2222; --no-bg:#fae3e3;
+    --c-meal:#d9480f; --c-snack:#e8a100; --c-cafe:#6b4f3a; --c-rest:#2b7a78; --c-etc:#5a67a8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
+  header{background:var(--navy);color:#fff;padding:20px 16px 18px;border-bottom:4px solid var(--amber)}
+  .wrap{max-width:780px;margin:0 auto}
+  header h1{margin:0;font-size:24px;letter-spacing:-.3px}
+  header h1 span{color:var(--amber)}
+  header p{margin:4px 0 0;color:#c7d3e3;font-size:14px}
+  main{max-width:780px;margin:0 auto;padding:16px}
+  .panel{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px;border:1px solid var(--line)}
+  h2{font-size:16px;margin:0 0 10px}
+  label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+  input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-height:44px}
+  input:focus,select:focus,button:focus-visible,.chip:focus-visible{outline:3px solid #7aa7e0;outline-offset:1px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .seg{display:flex;background:#e8edf3;border-radius:10px;padding:3px;margin-bottom:14px}
+  .seg button{flex:1;margin:0;background:transparent;color:var(--mute);padding:9px 8px;font-weight:600;border-radius:8px;font-size:14px}
+  .seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+  button{font:inherit;border:0;border-radius:10px;padding:13px 16px;background:var(--amber);color:#1b1b1b;font-weight:800;cursor:pointer;width:100%}
+  button.ghost{background:#fff;border:1px solid var(--line);color:var(--navy);font-weight:700;margin-top:8px}
+  details{margin-top:12px}
+  summary{cursor:pointer;color:var(--navy2);font-weight:600;font-size:14px}
+  .err{color:var(--no);font-size:14px;margin-top:10px;min-height:1px}
+  .hint{font-size:12px;color:var(--mute);margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .stat{background:#f5f7fa;border-radius:10px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:12px;color:var(--mute)}
+  .summary{padding:14px;border-radius:10px;font-weight:800;font-size:16px}
+  .summary.ok{background:var(--ok-bg);color:var(--ok)}
+  .summary.tight{background:var(--tight-bg);color:var(--tight)}
+  .summary.no{background:var(--no-bg);color:var(--no)}
+  .mapbox{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+  .mapbox svg{display:block;min-width:720px;width:100%;height:auto}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  .chip{width:auto;margin:0;padding:8px 14px;background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:99px;font-weight:600;font-size:14px}
+  .chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .place{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;cursor:pointer;background:#fff}
+  .place.sel{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+  .place .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .place h3{margin:0;font-size:16px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;color:#fff;margin-left:6px;vertical-align:1px}
+  .meta{font-size:13px;color:var(--mute)}
+  .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:800;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+  .badge.tight{background:var(--tight-bg);color:var(--tight)}
+  .steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;font-size:13px}
+  .steps span{background:#f0f3f7;border-radius:8px;padding:3px 8px}
+  .route{font-size:13px;color:var(--ink);background:#fffaf0;border-left:3px solid var(--amber);padding:6px 10px;border-radius:4px;margin-top:6px}
+  .closed li{font-size:14px;margin:4px 0}
+  footer{font-size:12px;color:var(--mute);padding:4px 2px 24px}
+  .warn{background:#fff7e0;border:1px solid #f1d98a;border-radius:10px;padding:10px 12px;font-size:13px;color:#5c4300;margin-bottom:16px}
+  @media (max-width:420px){ .grid{gap:10px} header h1{font-size:22px} }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Cleared to <span>ICN</span></h1>
+  <p>출발 허가가 떨어지기 전, 남은 시간에 딱 맞는 면세구역 시설 찾기 · 인천공항 T2</p>
+</div></header>
+
+<main>
+  <div class="warn">참고용 서비스입니다. 이동·이용 시간은 추정치이고 시설 정보는 바뀔 수 있으니, 탑승 시각과 게이트 변경은 공항 안내 화면과 항공사 안내를 우선하세요.</div>
+
+  <section class="panel" aria-labelledby="h-in">
+    <h2 id="h-in">내 상황 입력</h2>
+    <div class="seg" role="group" aria-label="이용 상황">
+      <button type="button" id="modeWait" aria-pressed="true">출국 후 탑승 대기</button>
+      <button type="button" id="modeTransfer" aria-pressed="false">환승 중</button>
+    </div>
+    <div class="grid">
+      <div><label for="startGate">현재 위치 (게이트 번호)</label><input id="startGate" type="number" inputmode="numeric" placeholder="예: 231"></div>
+      <div><label for="boardGate">탑승구 번호</label><input id="boardGate" type="number" inputmode="numeric" placeholder="예: 268"></div>
+      <div><label for="startTime" id="lblStart">지금 시각</label><input id="startTime" type="time"></div>
+      <div><label for="departTime">비행기 출발 시각</label><input id="departTime" type="time"></div>
+      <div id="procWrap" hidden><label for="procMin">도착 후 환승 절차 시간(분)</label><input id="procMin" type="number" inputmode="numeric" value="20" min="0" max="180"><div class="hint">환승 보안검색·안내 대기 등</div></div>
+      <div><label for="crowd">식음료 매장 혼잡도</label>
+        <select id="crowd"><option value="0">한산 (바로 주문)</option><option value="5" selected>보통 (+5분)</option><option value="12">혼잡 (+12분)</option></select></div>
+      <div><label for="speed">걷는 속도</label>
+        <select id="speed"><option value="0.8">빠르게</option><option value="1" selected>보통</option><option value="1.5">느리게 · 짐 많음 · 유아 동반</option></select></div>
+    </div>
+    <details>
+      <summary>세부 설정</summary>
+      <div class="grid" style="margin-top:10px">
+        <div><label for="closeMin">탑승 마감 (출발 몇 분 전)</label><input id="closeMin" type="number" inputmode="numeric" value="15" min="0" max="60"><div class="hint">항공사마다 다릅니다. 보통 10~20분 전</div></div>
+        <div><label for="bufMin">내가 두는 여유 (분)</label><input id="bufMin" type="number" inputmode="numeric" value="10" min="0" max="60"></div>
+      </div>
+    </details>
+    <button type="button" id="go" style="margin-top:14px">남은 시간 계산하고 추천받기</button>
+    <button type="button" id="sample" class="ghost">예시 값으로 해 보기</button>
+    <div id="err" class="err" role="alert"></div>
+  </section>
+
+  <section id="result" hidden aria-live="polite">
+    <div class="panel">
+      <div id="summary" class="summary"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="panel">
+      <h2>면세구역 한눈에 보기</h2>
+      <div class="mapbox"><svg id="map" viewBox="0 0 1000 200" role="img" aria-label="탑승구 번호 기준 시설 위치 지도"></svg></div>
+      <div class="legend" id="legend"></div>
+      <div class="hint">게이트 번호가 작을수록 서편, 클수록 동편입니다. 시설은 가까운 게이트 번호 기준으로 표시한 약식 지도이며 실제 거리와 다를 수 있습니다.</div>
+    </div>
+    <div class="panel">
+      <h2>다녀올 수 있는 곳 <span class="meta" style="font-weight:400">· 가는 길에 들르기 좋은 순</span></h2>
+      <div class="chips" id="chips" role="group" aria-label="분류 필터"></div>
+      <div id="list"></div>
+      <button type="button" id="more" class="ghost" hidden></button>
+      <details class="closed" id="closedBox" hidden><summary id="closedSum"></summary><ul id="closedList"></ul></details>
+    </div>
+  </section>
+  <footer>시설·영업시간 출처: 인천국제공항공사 공식 홈페이지 편의시설·식음료 안내(조회 2026-12-19). 면세구역으로 표기된 곳만 수록했고 일부 시설은 누락되었을 수 있습니다. 라운지 등 운영시간이 확인되지 않은 곳은 '운영시간 확인 필요'로 표시합니다.</footer>
+</main>
+
+<script>
+/* ---------- 유틸 ---------- */
+const $ = id => document.getElementById(id);
+const toMin = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
+const fmt = m => { m = ((Math.round(m)%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+const nowStr = () => { const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+
+/* ---------- 데이터: 제2여객터미널 면세구역 시설 ---------- */
+// P(이름, 게이트번호, 층, 분류, 종류, 운영시간, 주문마감, 휴게시간[])
+const P = (n,g,f,c,k,h,lo,br) => ({n,g,f,c,k,h,lo,br:br||[]});
+const CAT = {
+  meal :{label:'식사', color:'var(--c-meal)', stay:30, food:true},
+  snack:{label:'간식·간편식', color:'var(--c-snack)', stay:12, food:true},
+  cafe :{label:'카페·디저트', color:'var(--c-cafe)', stay:12, food:true},
+  rest :{label:'휴식·샤워', color:'var(--c-rest)', stay:25, food:false},
+  etc  :{label:'기타 시설', color:'var(--c-etc)', stay:5, food:false}
+};
+const D='06:00-22:00';
+const PLACES = [
+  // 3층 식음료
+  P('모스버거',257,3,'snack','햄버거',D,'22:00'), P('로봇김밥',257,3,'snack','김밥',D,'22:00'),
+  P('고피자',235,3,'snack','피자',D,'21:30'), P('무쿄쿠',234,3,'meal','식당','24H'),
+  P('카츄마마',233,3,'meal','식당',D,'22:00'), P('유일닭강정',267,3,'snack','닭강정',D,'22:00'),
+  P('고래사어묵',243,3,'snack','어묵',D,'22:00'), P('삼진어묵',266,3,'snack','어묵',D,'22:00'),
+  P('리나스',266,3,'snack','식음료','24H'),
+  P('엔제리너스',222,3,'cafe','카페','24H'), P('젤씨네',222,3,'cafe','디저트','24H'),
+  P('스타벅스',248,3,'cafe','카페','24H'), P('던킨(253번 출입구)',253,3,'cafe','도넛','24H'),
+  P('던킨 스카이',281,3,'cafe','도넛',D,'22:00'), P('% 아라비카',209,3,'cafe','커피',D,'22:00'),
+  P('파스쿠찌',288,3,'cafe','카페',D,'22:00'), P('파리크라상',277,3,'cafe','베이커리','05:00-23:00','22:30'),
+  P('공차',219,3,'cafe','버블티',D,'21:50'), P('공차',245,3,'cafe','버블티',D,'21:50'),
+  P('콜렉티보',219,3,'cafe','식음료',D,'22:00'), P('하이네켄',219,3,'cafe','주류·바',D,'22:00'),
+  P('배스킨라빈스',280,3,'cafe','아이스크림',D,'22:00'), P('크리스피크림도넛',232,3,'cafe','도넛',D,'22:00'),
+  P('쇼콜라팔레트',246,3,'cafe','디저트',D,'22:00'), P('커피앳웍스',264,3,'cafe','커피',D,'22:00'),
+  // 4층 식음료
+  P('자연담은한상',252,4,'meal','한식',D,'21:30'), P('버거스테이션',252,4,'snack','햄버거',D,'21:30'),
+  P('분식곳간',252,4,'snack','분식',D), P('바삭카츠',252,4,'meal','돈카츠',D,'21:30'),
+  P('국수정',252,4,'meal','국수',D,'21:30'), P('육수고집',252,4,'meal','국수','24H',null,[['02:00','03:00']]),
+  P('향미각',249,4,'meal','식당',D,'21:30'), P('효자곰탕',249,4,'meal','곰탕','24H'),
+  P('콘타이',249,4,'meal','태국음식',D,'21:30'), P('소담반상',249,4,'meal','한식',D,'21:30'),
+  P('텍싱5',249,4,'meal','식당',D,'21:30'), P('호호카츠',249,4,'meal','돈카츠','24H'),
+  P('팔도지짐이',274,4,'meal','한식',D,'21:30'), P('모던상하이',274,4,'meal','중식',D,'21:30'),
+  P('바삭카츠',274,4,'meal','돈카츠',D,'21:30'), P('저스트핫도그',274,4,'snack','핫도그',D,'21:30'),
+  P('오리엔탈베이',274,4,'meal','식당',D,'21:30'), P('육수고집',274,4,'meal','국수','24H',null,[['03:00','04:00']]),
+  P('자연담은한상',274,4,'meal','한식','24H'),
+  P('아딸',227,4,'snack','분식',D,'21:30'), P('황생가칼국수',227,4,'meal','칼국수',D,'21:30'),
+  P('초이다이닝',227,4,'meal','식당',D,'21:30'), P('소울보울',227,4,'meal','식당','24H'),
+  P('롯데리아',227,4,'snack','햄버거','24H',null,[['23:30','00:00']]),
+  P('티엔루',227,4,'meal','중식',D,'21:30'), P('공평동 왕돈까스',227,4,'meal','돈까스',D,'21:30'),
+  P('파스쿠찌',268,4,'cafe','카페',D), P('투썸플레이스',231,4,'cafe','카페',D),
+  // 휴식·샤워 (4층)
+  P('퍼블릭 라운지',231,4,'rest','휴게 라운지','?'), P('퍼블릭 라운지',268,4,'rest','휴게 라운지','?'),
+  P('냅존(수면실)',231,4,'rest','수면실','?'), P('냅존(수면실)',268,4,'rest','수면실','?'),
+  P('유료 샤워실',231,4,'rest','샤워','05:00-23:00'), P('유료 샤워실',268,4,'rest','샤워','05:00-23:00'),
+  P('바디케어',231,4,'rest','마사지·케어','07:00-20:00'), P('바디케어',268,4,'rest','마사지·케어','07:00-20:00'),
+  // 기타 시설 (3층)
+  P('유아휴게실',221,3,'etc','수유실','?'), P('유아휴게실',243,3,'etc','수유실','?'),
+  P('유아휴게실',256,3,'etc','수유실','?'), P('유아휴게실',278,3,'etc','수유실','?'),
+  P('어린이놀이시설',232,3,'etc','놀이시설','?'), P('어린이놀이시설',243,3,'etc','놀이시설','?'),
+  P('어린이놀이시설',256,3,'etc','놀이시설','?'), P('어린이놀이시설',266,3,'etc','놀이시설','?'),
+  P('기도실',231,3,'etc','기도실','?'), P('기도실',268,3,'etc','기도실','?'),
+  P('안내데스크',250,3,'etc','안내','24H'),
+  P('우리은행 환전소',249,3,'etc','환전','24H'), P('국민은행 환전소',251,3,'etc','환전','?'), P('하나은행 환전소',275,3,'etc','환전','?'),
+  P('내국세 환급 창구',249,3,'etc','세금환급','?'), P('내국세 환급 창구',270,3,'etc','세금환급','?'),
+  P('여행자보험 키오스크',250,3,'etc','보험','24H'),
+  P('흡연실',223,3,'etc','흡연실','?'), P('흡연실',235,3,'etc','흡연실','?'), P('흡연실',264,3,'etc','흡연실','?'),
+  P('흡연실',274,3,'etc','흡연실','?'), P('전자담배 라운지',247,3,'etc','흡연실','?'),
+];
+
+/* ---------- 계산 모델 (추정) ---------- */
+const PER_GATE = 0.25;   // 게이트 번호 1칸 걷는 시간(분)
+const FLOOR_MIN = 2;     // 3층↔4층 이동(에스컬레이터 등)
+let SPEED = 1;
+const walk = (g1,f1,g2,f2) => Math.abs(g1-g2)*PER_GATE*SPEED + (f1!==f2?FLOOR_MIN:0);
+
+function isOpen(p, t){
+  const tt = ((t%1440)+1440)%1440;
+  if(p.h==='?') return {ok:true, unknown:true};
+  if(p.h!=='24H'){
+    const [o,c] = p.h.split('-').map(toMin);
+    if(tt<o || tt>=c) return {ok:false, why:'영업 종료'};
+  }
+  if(p.lo && tt>toMin(p.lo)) return {ok:false, why:'주문 마감'};
+  for(const [a,b] of p.br){ const A=toMin(a), B=b==='00:00'?1440:toMin(b); if(tt>=A && tt<B) return {ok:false, why:'휴게시간'}; }
+  return {ok:true};
+}
+const hoursText = p => p.h==='?' ? '운영시간 확인 필요' : (p.h==='24H' ? '24시간' : p.h.replace('-','~')) + (p.lo?` (주문 마감 ${p.lo})`:'');
+
+function routeText(g1,f1,g2,f2){
+  const n = Math.abs(g2-g1);
+  let s = n<2 ? '바로 근처' : `${g2>g1?'동편 →':'← 서편'} 게이트 ${n}개 지나서`;
+  if(f1!==f2) s += ` · ${f2}층으로 이동`;
+  return s;
+}
+
+/* ---------- 상태 ---------- */
+let mode = 'wait', filter = 'all', selected = null, rows = [], ctx = null, shown = 8;
+
+function setMode(m){
+  mode = m;
+  $('modeWait').setAttribute('aria-pressed', m==='wait');
+  $('modeTransfer').setAttribute('aria-pressed', m==='transfer');
+  $('procWrap').hidden = m!=='transfer';
+  $('lblStart').textContent = m==='wait' ? '지금 시각' : '도착 시각';
+}
+$('modeWait').onclick = () => setMode('wait');
+$('modeTransfer').onclick = () => setMode('transfer');
+
+/* ---------- 계산 실행 ---------- */
+function run(){
+  const err = $('err'); err.textContent = '';
+  const sg=+$('startGate').value, bg=+$('boardGate').value, st=$('startTime').value, dt=$('departTime').value;
+  if(!sg||!bg||!st||!dt){ err.textContent='게이트 번호 두 칸과 시각 두 칸을 모두 입력해 주세요.'; return; }
+  if(sg<200||sg>299||bg<200||bg>299){ err.textContent='제2여객터미널 게이트 번호(200번대)로 입력해 주세요. 예: 231'; return; }
+  SPEED = +$('speed').value;
+  const crowd = +$('crowd').value, closeMin = +$('closeMin').value||0, buf = +$('bufMin').value||0;
+  let s = toMin(st) + (mode==='transfer' ? (+$('procMin').value||0) : 0);
+  let d = toMin(dt); if(d < toMin(st)) d += 1440;
+  if(d - toMin(st) > 720){ err.textContent='출발까지 12시간 넘게 남았습니다. 시각을 다시 확인해 주세요.'; return; }
+  const deadline = d - closeMin - buf;          // 이 시각까지는 탑승구에 도착
+  const direct = walk(sg,3,bg,3);
+  const spare = deadline - s - direct;
+  ctx = {sg,bg,s,d,deadline,direct,spare,closeMin,buf};
+
+  rows = PLACES.map(p => {
+    const go = walk(sg,3,p.g,p.f), back = walk(p.g,p.f,bg,3);
+    const use = CAT[p.c].stay + (CAT[p.c].food ? crowd : 0);
+    const slack = deadline - (s+go+use+back);
+    const o = isOpen(p, s+go);
+    return {p,go,back,use,slack,o};
+  });
+  selected = null; shown = 8;
+  render();
+  $('result').hidden = false;
+  $('result').scrollIntoView({behavior:'smooth',block:'start'});
+  try{ localStorage.setItem('gatefit', JSON.stringify({sg,bg})); }catch(e){}
+}
+
+/* ---------- 렌더링 ---------- */
+function render(){
+  const c = ctx;
+  const sum = $('summary');
+  sum.className = 'summary ' + (c.spare>=40?'ok':c.spare>=0?'tight':'no');
+  const can = k => rows.some(r=>r.o.ok && r.slack>=0 && r.p.c===k);
+  sum.textContent = c.spare<0
+    ? `여유가 없습니다. 바로 탑승구로 이동하세요 (약 ${Math.round(-c.spare)}분 부족)`
+    : can('meal') ? `식사까지 가능한 시간입니다`
+    : (can('snack')||can('cafe')) ? `식사는 어렵고, 간식·커피 정도는 다녀올 수 있어요`
+    : `빠듯합니다. 가까운 시설만 짧게 이용하세요`;
+  $('stats').innerHTML = `
+    <div class="stat"><b>${Math.round(c.direct)}분</b><span>탑승구까지 이동</span></div>
+    <div class="stat"><b>${Math.max(0,Math.round(c.spare))}분</b><span>쓸 수 있는 시간</span></div>
+    <div class="stat"><b>${fmt(c.deadline)}</b><span>탑승구 도착</span></div>`;
+
+  const ok = rows.filter(r=>r.o.ok && r.slack>=0 && (filter==='all'||r.p.c===filter)).sort((a,b)=>((a.p.c==='etc')-(b.p.c==='etc'))||((a.go+a.back-ctx.direct)-(b.go+b.back-ctx.direct))||(a.back-b.back));
+  const bad = rows.filter(r=>!(r.o.ok && r.slack>=0) && (filter==='all'||r.p.c===filter));
+
+  // 필터 칩 (가능한 개수 표시)
+  const cnt = k => rows.filter(r=>r.o.ok && r.slack>=0 && (k==='all'||r.p.c===k)).length;
+  $('chips').innerHTML = [['all','전체'],...Object.entries(CAT).map(([k,v])=>[k,v.label])]
+    .map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${filter===k}">${l} ${cnt(k)}</button>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.k; selected=null; shown=8; render();});
+
+  $('list').innerHTML = ok.slice(0,shown).map((r,i)=>{
+    const key = r.p.n+'|'+r.p.g+'|'+r.p.f, cat = CAT[r.p.c];
+    return `<div class="place ${selected===key?'sel':''}" data-key="${key}" tabindex="0">
+      <div class="top"><h3>${r.p.n}<span class="tag" style="background:${cat.color}">${r.p.k}</span></h3>
+        <span class="badge ${r.slack>=10?'ok':'tight'}">여유 ${Math.round(r.slack)}분</span></div>
+      <div class="meta">${r.p.g}번 게이트 부근 · ${r.p.f}층 · ${hoursText(r.p)}</div>
+      <div class="steps"><span>가는 길 ${Math.round(r.go)}분</span><span>이용 ${r.use}분</span><span>탑승구까지 ${Math.round(r.back)}분</span>${(r.go+r.back-c.direct)<1?'<span style="background:#e1f3e9;color:#0f6b3d;font-weight:700">가는 길에 있어요</span>':`<span>돌아가는 길 +${Math.round(r.go+r.back-c.direct)}분</span>`}</div>
+      <div class="route">가는 길: ${routeText(c.sg,3,r.p.g,r.p.f)}<br>돌아올 때: ${routeText(r.p.g,r.p.f,c.bg,3)}</div>
+    </div>`;}).join('') || '<p class="meta">이 조건에서 다녀올 수 있는 곳이 없습니다. 분류를 바꾸거나 바로 탑승구로 이동하세요.</p>';
+  $('more').hidden = ok.length<=shown;
+  $('more').textContent = `더 보기 (남은 ${ok.length-shown}곳)`;
+  document.querySelectorAll('.place').forEach(el=>{
+    const pick=()=>{selected = selected===el.dataset.key?null:el.dataset.key; render();};
+    el.onclick=pick; el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};
+  });
+
+  $('closedBox').hidden = bad.length===0;
+  $('closedSum').textContent = `지금은 이용하기 어려운 곳 ${bad.length}곳`;
+  $('closedList').innerHTML = bad.map(r=>`<li>${r.p.n} <span class="meta">(${r.p.g}번 · ${r.p.f}층) — ${!r.o.ok ? r.o.why : '시간 부족'}</span></li>`).join('');
+  drawMap(ok, bad);
+}
+
+/* ---------- 약식 지도 ---------- */
+function drawMap(ok, bad){
+  const c = ctx, MIN=205, MAX=292, X = g => 50 + (Math.min(MAX,Math.max(MIN,g))-MIN)/(MAX-MIN)*900;
+  const Y = {4:62, 3:142};
+  let s = '';
+  [4,3].forEach(f=>{
+    s += `<line x1="40" x2="960" y1="${Y[f]}" y2="${Y[f]}" stroke="#b7c3d1" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<text x="8" y="${Y[f]+5}" font-size="15" font-weight="700" fill="#566579">${f}층</text>`;
+  });
+  for(let g=210; g<=290; g+=10){ s += `<line x1="${X(g)}" x2="${X(g)}" y1="${Y[3]-5}" y2="${Y[3]+5}" stroke="#8d9bad"/><text x="${X(g)}" y="${Y[3]+28}" font-size="12" fill="#566579" text-anchor="middle">${g}</text>`; }
+  s += `<text x="50" y="14" font-size="12" fill="#566579">← 서편</text><text x="950" y="14" font-size="12" fill="#566579" text-anchor="end">동편 →</text>`;
+  // 클러스터
+  const groups = {};
+  const add = (r,good)=>{ const b=Math.round(r.p.g/4)*4, k=b+'_'+r.p.f; (groups[k]=groups[k]||{g:b,f:r.p.f,good:0,bad:0,cats:{},keys:[]}); groups[k][good?'good':'bad']++; if(good){groups[k].cats[r.p.c]=(groups[k].cats[r.p.c]||0)+1;} groups[k].keys.push(r.p.n+'|'+r.p.g+'|'+r.p.f); };
+  ok.forEach(r=>add(r,true)); bad.forEach(r=>add(r,false));
+  Object.values(groups).forEach(gr=>{
+    const top = Object.entries(gr.cats).sort((a,b)=>b[1]-a[1])[0];
+    const col = top ? CAT[top[0]].color : '#b7c3d1';
+    const sel = selected && gr.keys.includes(selected);
+    const x = X(gr.g), y = Y[gr.f] + (gr.f===4?-22:-22);
+    const r = gr.good ? 11 : 7;
+    s += `<g><title>${gr.g-2}~${gr.g+1}번 게이트 부근 ${gr.f}층: 이용 가능 ${gr.good}곳</title>
+      <circle cx="${x}" cy="${y}" r="${sel?r+4:r}" fill="${col}" opacity="${gr.good?1:.35}" stroke="${sel?'#0f2a4a':'#fff'}" stroke-width="${sel?3:1.5}"/>
+      ${gr.good?`<text x="${x}" y="${y+4}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">${gr.good}</text>`:''}
+      <line x1="${x}" x2="${x}" y1="${y+r}" y2="${Y[gr.f]}" stroke="${col}" stroke-width="1.5" opacity=".6"/></g>`;
+  });
+  // 내 위치, 탑승구
+  s += `<g><circle cx="${X(c.sg)}" cy="${Y[3]}" r="9" fill="#1c6dd0" stroke="#fff" stroke-width="3"/><text x="${X(c.sg)}" y="${Y[3]-14}" font-size="13" font-weight="800" fill="#1c6dd0" text-anchor="middle" transform="translate(0,${0})"></text></g>`;
+  s += `<g><rect x="${X(c.bg)-9}" y="${Y[3]-9}" width="18" height="18" rx="4" fill="#ffb400" stroke="#0f2a4a" stroke-width="3"/></g>`;
+  s += `<text x="${X(c.sg)}" y="${Y[3]+48}" font-size="13" font-weight="800" fill="#1c6dd0" text-anchor="middle">내 위치 ${c.sg}</text>`;
+  if(Math.abs(X(c.bg)-X(c.sg))>90) s += `<text x="${X(c.bg)}" y="${Y[3]+48}" font-size="13" font-weight="800" fill="#7a4f00" text-anchor="middle">탑승구 ${c.bg}</text>`;
+  else s += `<text x="${X(c.bg)}" y="${Y[3]+64}" font-size="13" font-weight="800" fill="#7a4f00" text-anchor="middle">탑승구 ${c.bg}</text>`;
+  $('map').setAttribute('viewBox','0 0 1000 200');
+  $('map').innerHTML = s;
+  const box = document.querySelector('.mapbox'), svg = $('map');
+  const mid = (X(c.sg)+X(c.bg))/2 / 1000 * svg.getBoundingClientRect().width;
+  box.scrollLeft = Math.max(0, mid - box.clientWidth/2);
+  $('legend').innerHTML = Object.values(CAT).map(v=>`<span><i style="background:${v.color}"></i>${v.label}</span>`).join('')
+    + `<span><i style="background:#1c6dd0"></i>내 위치</span><span><i style="background:#ffb400;border-radius:3px"></i>탑승구</span><span>연한 점: 지금은 어려운 곳</span>`;
+}
+
+/* ---------- 초기화 ---------- */
+$('go').onclick = run;
+$('more').onclick = () => { shown += 8; render(); };
+$('sample').onclick = () => { setMode('wait'); $('startGate').value=231; $('boardGate').value=268; $('startTime').value='19:00'; $('departTime').value='21:00'; run(); };
+$('startTime').value = nowStr();
+try{ const sv = JSON.parse(localStorage.getItem('gatefit')||'null'); if(sv){ $('startGate').value=sv.sg; $('boardGate').value=sv.bg; } }catch(e){}
+</script>
+</body>
+</html>
